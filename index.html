@@ -1,195 +1,33 @@
-
-<!DOCTYPE html>
-<html lang="es">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Huellas de Tinta</title>
-<style>
-* { box-sizing: border-box; }
-body {
-  background: #f5efe3;
-  color: #49352b;
-  font-family: Georgia, serif;
-  margin: 0;
-  padding: 24px;
-  text-align: center;
-}
-main {
-  max-width: 600px;
-  margin: auto;
-}
-h1 { font-size: 36px; }
-button, .upload {
-  display: block;
-  background: #594033;
-  color: white;
-  padding: 15px;
-  border: none;
-  border-radius: 12px;
-  width: 100%;
-  margin: 15px 0;
-  font-size: 17px;
-  cursor: pointer;
-}
-button:disabled { opacity: .5; }
-canvas {
-  max-width: 100%;
-  height: auto;
-  border-radius: 8px;
-  background: white;
-}
-input[type="range"] { width: 100%; }
-footer {
-  margin-top: 35px;
-  font-size: 14px;
-}
-</style>
-</head>
-<body>
-<main>
-<h1>✒ Huellas de Tinta</h1>
-<p>Porque cada letra guarda una historia.</p>
-<hr>
-
-<h2>Conserva una escritura</h2>
-<p>Selecciona una fotografía de un escrito a mano.</p>
-
-<label class="upload" for="photo">
-  Seleccionar fotografía
-</label>
-<input id="photo" type="file" accept="image/*" hidden>
-
-<canvas id="canvas" hidden></canvas>
-
-<p>
-<label for="threshold">Limpieza del papel</label>
-</p>
-<input id="threshold" type="range"
-min="80" max="250" value="190">
-
-<button id="extract" disabled>
-Extraer caligrafía
-</button>
-
-<button id="download" disabled>
-Guardar escritura en PNG
-</button>
-
-<p id="status" role="status"></p>
-
-<footer>
-Huellas de Tinta · Preservando recuerdos
-</footer>
-</main>
-
-<script>
-const photo = document.getElementById("photo");
-const canvas = document.getElementById("canvas");
-const ctx = canvas.getContext("2d");
-const threshold = document.getElementById("threshold");
-const extract = document.getElementById("extract");
-const download = document.getElementById("download");
-const status = document.getElementById("status");
-let original = null;
-
-/**
- * Loads the selected image and preserves its original pixels.
- * @param {Event} event - File selection event.
- * @returns {Promise<void>}
- */
-async function loadPhoto(event) {
-  const file = event.target.files[0];
-  if (!file) return;
-
-  try {
-    const image = await createImageBitmap(file);
-    const scale = Math.min(
-      1, 2400 / Math.max(image.width, image.height)
-    );
-
-    canvas.width = Math.round(image.width * scale);
-    canvas.height = Math.round(image.height * scale);
-
-    ctx.drawImage(image, 0, 0,
-      canvas.width, canvas.height);
-
-    image.close();
-
-    original = ctx.getImageData(
-      0, 0, canvas.width, canvas.height
-    );
-
-    canvas.hidden = false;
-    extract.disabled = false;
-    download.disabled = true;
-    status.textContent = "Fotografía cargada.";
-  } catch {
-    status.textContent = "No se pudo abrir la imagen.";
-  }
-}
-
-/**
- * Removes light background pixels while preserving ink shapes.
- * @returns {void}
- */
-function extractInk() {
-  if (!original) return;
-
-  const result = new ImageData(
-    new Uint8ClampedArray(original.data),
-    original.width,
-    original.height
-  );
-
-  const limit = Number(threshold.value);
-
-  for (let i = 0; i < result.data.length; i += 4) {
-    const gray =
-      result.data[i] * 0.299 +
-      result.data[i + 1] * 0.587 +
-      result.data[i + 2] * 0.114;
-
-    const opacity = Math.max(
-      0, Math.min(255, (limit - gray) * 4)
-    );
-
-    result.data[i] = 35;
-    result.data[i + 1] = 25;
-    result.data[i + 2] = 20;
-    result.data[i + 3] = opacity;
-  }
-
-  ctx.putImageData(result, 0, 0);
-  download.disabled = false;
-  status.textContent = "Caligrafía extraída.";
-}
-
-/**
- * Downloads the extracted handwriting as a transparent PNG.
- * @returns {void}
- */
-function saveInk() {
-  canvas.toBlob(blob => {
-    if (!blob) {
-      status.textContent = "No se pudo guardar.";
-      return;
-    }
-
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement("a");
-
-    link.href = url;
-    link.download = "huella-de-tinta.png";
-    link.click();
-
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
-  }, "image/png");
-}
-
-photo.addEventListener("change", loadPhoto);
-extract.addEventListener("click", extractInk);
-download.addEventListener("click", saveInk);
-</script>
-</body>
-</html>
+<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Huellas de Tinta</title><style>*{box-sizing:border-box}body{background:#f5efe3;color:#49352b;font:18px Georgia,serif;margin:0;padding:18px}main{max-width:700px;margin:auto}h1{text-align:center}button,input,select{font:inherit;padding:10px;margin:5px 0;max-width:100%;border:1px solid #806a59;border-radius:8px}button{background:#594033;color:white;cursor:pointer}button:disabled{opacity:.5}input,select{background:white;color:#49352b}section,article{background:#fffaf0;padding:16px;margin:14px 0;border-radius:12px}img,canvas{max-width:100%;height:auto;background:white}label{display:block}nav{display:flex;flex-wrap:wrap;gap:6px}#status{min-height:24px} @media print{body{background:white;padding:0}header,nav,#library,#editor,#settings,#status,.controls{display:none!important}#pages{display:block!important;background:white;padding:0}article{break-after:page;background:white}article:last-child{break-after:auto}}</style><main><header><h1>✒ Huellas de Tinta</h1><p style="text-align:center">Porque cada letra guarda una historia.</p></header><nav><button id="home">Mis libros</button><button id="newPage">Nueva escritura</button><button id="config">Configuración</button></nav><p id="status" role="status"></p><section id="library"><h2>Mis libros</h2><label>Nuevo libro <input id="bookName" maxlength="100"></label><button id="create">Crear libro</button><div id="books"></div></section><section id="editor" hidden><h2>Editor de escritura</h2><label>Fotografía original <input id="photo" type="file" accept="image/*"></label><label>Título <input id="pageName" maxlength="100"></label><label>Fecha <input id="date" type="date"></label><canvas id="canvas" hidden></canvas><label>Limpieza del papel <input id="threshold" type="range" min="80" max="250" value="190"></label><label>Brillo <input id="brightness" type="range" min="50" max="150" value="100"></label><label>Contraste <input id="contrast" type="range" min="50" max="200" value="100"></label><label>Recorte uniforme (%) <input id="crop" type="range" min="0" max="30" value="0"></label><button id="rotate">Girar 90°</button> <button id="extract">Extraer caligrafía</button> <button id="restore">Ver fotografía</button><button id="png">Guardar PNG</button><button id="save">Guardar página en libro</button></section><section id="pages" hidden><h2 id="bookTitle"></h2><div class="controls"><button id="rename">Renombrar libro</button><button id="cover">Cambiar portada</button><button id="reading">Modo lectura</button><button id="pdf">Imprimir / PDF</button></div><div id="pageList"></div></section><section id="settings" hidden><h2>Configuración</h2><label>Color de fondo <input id="color" type="color" value="#f5efe3"></label><button id="backup">Exportar copia de seguridad</button><label>Restaurar copia (reemplaza biblioteca)<input id="import" type="file" accept="application/json"></label><p>Los datos se guardan en este navegador. Realiza copias de seguridad regularmente.</p></section></main><script>
+'use strict';
+const $=id=>document.getElementById(id);let db,books=[],active=null,editing=null,source=null,bitmap=null,angle=0,ink=false,readOnly=false;const canvas=$('canvas'),ctx=canvas.getContext('2d');
+/** Displays a status message. @param {string} message */
+function say(message){$('status').textContent=message;}
+/** Opens the local database. @returns {Promise<IDBDatabase>} */
+function openDB(){return new Promise((resolve,reject)=>{const r=indexedDB.open('huellas-tinta-v2',1);r.onupgradeneeded=()=>r.result.createObjectStore('data');r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error);});}
+/** Reads or writes the library in a transaction. @param {boolean} write @returns {Promise<any>} */
+function storage(write=false){return new Promise((resolve,reject)=>{const t=db.transaction('data',write?'readwrite':'readonly'),s=t.objectStore('data'),r=write?s.put(books,'books'):s.get('books');t.oncomplete=()=>resolve(r.result);t.onerror=()=>reject(t.error);t.onabort=()=>reject(t.error);});}
+/** Persists changes and refreshes the interface. @returns {Promise<void>} */
+async function persist(){await storage(true);render();say('Cambios guardados.');}
+/** Runs an action with error reporting. @param {Function} fn */
+function safe(fn){return async e=>{try{await fn(e);}catch(err){say('No se pudo completar: '+err.message);}};}
+/** Returns the selected book. @returns {object|undefined} */
+function current(){return books.find(b=>b.id===active);}
+/** Creates a button with a safe handler. @param {string} label @param {Function} fn @returns {HTMLButtonElement} */
+function btn(label,fn){const b=document.createElement('button');b.textContent=label;b.onclick=safe(fn);return b;}
+/** Switches visible panels. @param {string} panel */
+function show(panel){for(const id of ['library','editor','pages','settings'])$(id).hidden=id!==panel;}
+/** Renders books and pages using safe DOM text. */
+function render(){const list=$('books');list.replaceChildren();for(const b of books){const a=document.createElement('article');a.append(btn(b.name+' · '+b.pages.length+' páginas',()=>{active=b.id;readOnly=false;render();show('pages');}),btn('Eliminar libro',async()=>{if(confirm('¿Eliminar este libro y sus páginas?')){books=books.filter(x=>x.id!==b.id);if(active===b.id)active=null;await persist();}}));list.append(a);}const b=current();$('pageList').replaceChildren();if(!b)return;$('bookTitle').textContent=b.name;$('bookTitle').style.color=b.cover||'#49352b';b.pages.forEach((p,i)=>{const a=document.createElement('article'),h=document.createElement('h3'),im=document.createElement('img'),c=document.createElement('div');h.textContent=(i+1)+'. '+p.name+' '+(p.date||'');im.src=p.image;im.alt=p.name;c.className='controls';c.hidden=readOnly;c.append(btn('Editar',()=>edit(p)),btn('↑ Subir',()=>move(i,-1)),btn('↓ Bajar',()=>move(i,1)),btn('Eliminar',async()=>{if(confirm('¿Eliminar esta página?')){b.pages.splice(i,1);await persist();}}));a.append(h,im,c);$('pageList').append(a);});}
+/** Moves a page by one position. @param {number} i @param {number} delta */
+async function move(i,delta){const p=current().pages,j=i+delta;if(j<0||j>=p.length)return;[p[i],p[j]]=[p[j],p[i]];await persist();}
+/** Loads an original image for editing. @param {string} url */
+async function load(url){const im=new Image();im.src=url;await im.decode();bitmap=im;source=url;canvas.hidden=false;draw();}
+/** Draws non-destructive adjustments from the original. */
+function draw(){if(!bitmap)return;const f=Number($('crop').value)/100,w=bitmap.width*(1-2*f),h=bitmap.height*(1-2*f),s=Math.min(1,2400/Math.max(w,h)),swap=angle%180!==0;canvas.width=Math.max(1,Math.round((swap?h:w)*s));canvas.height=Math.max(1,Math.round((swap?w:h)*s));ctx.save();ctx.translate(canvas.width/2,canvas.height/2);ctx.rotate(angle*Math.PI/180);ctx.filter=`brightness(${$('brightness').value}%) contrast(${$('contrast').value}%)`;ctx.drawImage(bitmap,bitmap.width*f,bitmap.height*f,w,h,-w*s/2,-h*s/2,w*s,h*s);ctx.restore();if(ink){const d=ctx.getImageData(0,0,canvas.width,canvas.height),limit=Number($('threshold').value);for(let i=0;i<d.data.length;i+=4){const g=.299*d.data[i]+.587*d.data[i+1]+.114*d.data[i+2];d.data[i]=35;d.data[i+1]=25;d.data[i+2]=20;d.data[i+3]=Math.min(d.data[i+3],Math.max(0,Math.min(255,(limit-g)*4)));}ctx.putImageData(d,0,0);}}
+/** Opens a new or existing page. @param {object|null} p */
+async function edit(p=null){if(!current()){say('Primero crea o selecciona un libro.');show('library');return;}editing=p;source=null;bitmap=null;canvas.hidden=true;$('photo').value='';$('pageName').value=p?.name||'';$('date').value=p?.date||new Date().toLocaleDateString('sv-SE');angle=p?.angle||0;ink=p?.ink||false;for(const [id,v] of Object.entries({crop:0,brightness:100,contrast:100,threshold:190}))$(id).value=p?.[id]??v;show('editor');if(p)await load(p.original);}
+/** Downloads a local file. @param {Blob} blob @param {string} name */
+function download(blob,name){const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(u),3000);}
+$('home').onclick=()=>show('library');$('config').onclick=()=>show('settings');$('newPage').onclick=safe(()=>edit());$('create').onclick=safe(async()=>{const name=$('bookName').value.trim();if(!name)return say('Escribe un nombre.');const b={id:crypto.randomUUID(),name,pages:[]};books.push(b);active=b.id;$('bookName').value='';await persist();show('pages');});$('photo').onchange=safe(async e=>{const file=e.target.files[0];if(!file)return;const url=await new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(r.result);r.onerror=()=>reject(r.error);r.readAsDataURL(file);});await load(url);});for(const id of ['crop','brightness','contrast','threshold'])$(id).oninput=draw;$('rotate').onclick=()=>{angle=(angle+90)%360;draw();};$('extract').onclick=()=>{ink=true;draw();};$('restore').onclick=()=>{ink=false;draw();};$('png').onclick=()=>{if(bitmap)canvas.toBlob(b=>{if(b)download(b,'huella-de-tinta.png');});};$('save').onclick=safe(async()=>{if(!bitmap||!current())return say('Selecciona una fotografía y un libro.');const p={id:editing?.id||crypto.randomUUID(),name:$('pageName').value.trim()||'Sin título',date:$('date').value,original:source,image:canvas.toDataURL('image/png'),angle,ink};for(const id of ['crop','brightness','contrast','threshold'])p[id]=Number($(id).value);const pages=current().pages,i=pages.findIndex(x=>x.id===p.id);if(i<0)pages.push(p);else pages[i]=p;await persist();show('pages');});$('rename').onclick=safe(async()=>{const n=prompt('Nombre del libro',current().name);if(n?.trim()){current().name=n.trim();await persist();}});$('cover').onclick=safe(async()=>{const c=prompt('Color del título de portada (HEX)',current().cover||'#49352b');if(c&&/^#[0-9a-f]{6}$/i.test(c)){current().cover=c;await persist();}});$('reading').onclick=()=>{readOnly=!readOnly;render();$('reading').textContent=readOnly?'Salir de lectura':'Modo lectura';};$('pdf').onclick=()=>window.print();$('color').oninput=()=>{document.body.style.background=$('color').value;localStorage.setItem('huellas-color',$('color').value);};$('backup').onclick=()=>download(new Blob([JSON.stringify({version:1,books})],{type:'application/json'}),'huellas-respaldo.json');$('import').onchange=safe(async e=>{const f=e.target.files[0];if(!f)return;const data=JSON.parse(await f.text());const validImage=x=>typeof x==='string'&&/^data:image\/(png|jpeg|webp|gif|bmp|heic|heif);base64,/i.test(x);if(data.version!==1||!Array.isArray(data.books)||!data.books.every(b=>typeof b.id==='string'&&typeof b.name==='string'&&Array.isArray(b.pages)&&b.pages.every(p=>typeof p.id==='string'&&typeof p.name==='string'&&validImage(p.original)&&validImage(p.image))))throw Error('Copia inválida');if(confirm('¿Reemplazar la biblioteca actual?')){books=data.books;active=null;await persist();show('library');}});safe(async()=>{db=await openDB();books=await storage()||[];const c=localStorage.getItem('huellas-color');if(c){$('color').value=c;document.body.style.background=c;}render();})();
+</script></html>
